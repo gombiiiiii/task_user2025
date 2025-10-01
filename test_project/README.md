@@ -1,61 +1,170 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Backend 2025.10.01
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Frontend és Backend az Útvonallal(végpont) van összekapcsolva (url)
 
-## About Laravel
+Githubról leszedett projektet hogy kell kezelni:
+-Github link
+-FACTORY
+-Alap lekérdezések + tranzakciók
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+```shell
+shell
+```
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+.env szerkesztése
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+```sql
+SQL
+```
 
-## Learning Laravel
+Laravel felépítés --MIGRÁLÁS--> mysql ben frissíti az adatokat (PHP myadmin felület)
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+```shell
+cd mappa
+git clone url
+cd projekt
+```
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+.env beállítása
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+```shell
+composer install
+php aritsan migrate
+```
 
-## Laravel Sponsors
+[Laravel Factory](https://medium.com/@maulanayusupp/how-to-use-factory-with-laravel-a5f45ddd61d)
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```shell
+php aritsan make:factory UserFactory --model=User
+```
 
-### Premium Partners
+**Az importálás legyen a modelben!** `shell use HasFactory; `
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+**kiegészítések:**
 
-## Contributing
+magyar nyelvű adatok: fake('hu_HU')  
+válogatunk meglévő adatokból - Factory.php:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+factories és seederes mappaában lévők szereksztése
 
-## Code of Conduct
+```shell
+php artisan migrate:fresh --seed
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Frissít és feltölti adatokkal
 
-## Security Vulnerabilities
+```shell
+php artisan make:factory TaskFactory --model=Task
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Task táblába bele kell tenni a "use HasFactory;" -t és a importálni a modult:
+(use Illuminate\Database\Eloquent\Factories\HasFactory;)
 
-## License
+TaskFactory -->
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```php
+'title' => fake('hu_HU')->title(),
+'description' => fake()->sentence(),
+'end_date' => now(),
+'end_date' => fake()->date(),
+'user_id' => User::all()->random()->id,
+'status' => rand(0,1)
+```
+
+DatabaseSeeder -->
+
+```php
+Task::factory(10)->create();
+```
+
+```shell
+php artisan migrate:fresh --seed
+```
+
+legyen új tábla categories
+
+task-ban legyen új mező cat_id és legyen összekötve a categories-al
+
+```shell
+php artisan make:model Category -a --api
+```
+
+Cyetegory:
+
+```php
+protected $fillable = [
+	'name'
+];
+```
+
+categories tábla:
+
+```php
+$table->string('name');
+```
+
+adatbázis SORREND!!
+categories tábla nevének szerkesztése ,hogy feljebb kerüljön.
+
+database seederben a task előtt:
+
+```php
+Category::factory(10)->create();
+```
+
+task-hoz a +fillable:
+
+```php
+'category_id',
+```
+
+task_user tábla:
+
+```php
+$table->foreignId('category_id')->constrained('categories');
+```
+
+taskfactory:
+
+```php
+'category_id' => Category::all()->random()->id,
+```
+
+### REST API
+
+Kérések
+GET -> index (visszatér az adattal)
+SHOW -> vissza adja/megmutatja az adatot
+POST
+store -> létrehoz
+DELETE
+destroy
+PUT és PATCH -> Update (részleges módosításhoz)
+Postman ()
+
+CetegorController:
+
+    return Category::all();
+
+```shell
+php artisan install:api
+```
+
+api.php-be:
+
+```php
+Route::get('/categories', [CategoryController::class, 'index']);
+```
+
+terminálba
+
+```shell
+php artisan key:generate
+php artisan serve
+```
+
+böngészőbe:
+
+```url
+http://127.0.0.1:8000/api/categories
+```
